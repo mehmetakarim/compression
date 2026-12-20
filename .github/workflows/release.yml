@@ -52,7 +52,7 @@ jobs:
           prerelease: false
           args: ${{ matrix.args }}
           releaseBody: |
-            PDF, JPG, PNG, WebP ve MP4 dosyalarını sıkıştıran; PNG ↔ WebP dönüştüren masaüstü uygulaması.
+            PDF, JPG, PNG, WebP ve MP4 dosyalarını sıkıştıran; PNG ↔ WebP ve MP4 → M4A / MP3 / WAV / FLAC dönüştüren masaüstü uygulaması.
 
             ## İndirme
             - **Windows:** `Compression_*_x64-setup.exe`
@@ -66,5 +66,5 @@ jobs:
               `xattr -cr /Applications/Compression.app`
 
             ## MP4 için FFmpeg
-            MP4 sıkıştırma sistemdeki FFmpeg'i kullanır. FFmpeg yoksa uygulama
+            MP4 sıkıştırma ve MP4'ten ses çıkarma sistemdeki FFmpeg'i kullanır. FFmpeg yoksa uygulama
             kurulum için yol gösterir (Windows: winget, macOS: Homebrew).

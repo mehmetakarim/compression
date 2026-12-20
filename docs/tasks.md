@@ -206,6 +206,20 @@ Kimlikler sırayla verilir (`TASK-001`, `TASK-002`, …) ve yeniden kullanılmaz
     çok kanallı (5.1) ses denenmedi.
 - Yayın durumu: Yayınlanmadı
 
+### TASK-006 — v0.2.0 release
+- Öncelik: Yüksek
+- Durum: Devam ediyor
+- Amaç ve kapsam: TASK-005 (MP4'ten ses çıkarma) dahil güncel kodu v0.2.0
+  olarak yayınlamak; Windows `.exe` ve macOS universal `.dmg`.
+- Kabul kriterleri:
+  - [x] Sürüm 0.2.0 (`package.json`, `package-lock.json`,
+        `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `Cargo.lock`)
+  - [ ] CI'da iki platform başarılı, iki yükleyici release'e yüklendi
+  - [ ] Release yayınlandı
+- İlgili dosyalar: `.github/workflows/release.yml`
+- Doğrulama sonucu: Henüz yok.
+- Yayın durumu: Yayınlanmadı
+
 ## Tamamlanan görevler
 
 Yok.

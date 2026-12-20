@@ -5,32 +5,27 @@
 
 ## Son güncelleme
 
-2026-12-20 23:40 (UTC+03:00)
+2026-12-20 23:55 (UTC+03:00)
 
 ## Git
 
 - Aktif branch: `main` → `origin/main` (<https://github.com/mehmetakarim/compression>)
-- Referans commit: `dd98502` (uygulama + release iş akışı), etiket `v0.1.0`
-- Yayınlanan sürüm: <https://github.com/mehmetakarim/compression/releases/tag/v0.1.0>
+- Son özellik commit'i: `e87d554` (MP4'ten ses çıkarma); sürüm 0.2.0'a
+  çıkarıldı ve `v0.2.0` etiketi release iş akışını tetikler.
+- Önceki yayın: <https://github.com/mehmetakarim/compression/releases/tag/v0.1.0>
 
 ## Çalışma ağacı (son kontrol)
 
-TASK-005 değişiklikleri commit edilmedi: `src-tauri/src/audio.rs` (yeni),
-`common.rs`, `convert.rs`, `lib.rs`, `video.rs`, `ui/*` ve belgeler
-(`brain.md`, `docs/tasks.md`, `docs/architecture.md`, `AGENTS.md`).
-Commit/push için kullanıcı onayı gerekir.
+v0.2.0 sürüm commit'i sonrası temiz olmalı; `git status` ile doğrula.
 
 ## Proje durumu
 
 Tauri 2 + Rust masaüstü uygulaması: "Sıkıştırma" (PDF, JPG, PNG, WebP, MP4)
-ve "Dönüştür" (PNG ↔ WebP, MP4 → M4A/MP3/WAV/FLAC) sekmeleri. Yayındaki sürüm
-v0.1.0 ses dönüştürmeyi içermez.
-Ayrıntı: [docs/architecture.md](docs/architecture.md).
+ve "Dönüştür" (PNG ↔ WebP, MP4 → M4A/MP3/WAV/FLAC) sekmeleri. Ayrıntı: [docs/architecture.md](docs/architecture.md).
 
 ## Aktif hedef
 
-[TASK-005](docs/tasks.md) — MP4 → M4A / MP3 / WAV / FLAC. Kodlandı ve doğrulandı;
-kullanıcı kabul testi ve commit onayı bekleniyor.
+v0.2.0 release (TASK-006, [docs/tasks.md](docs/tasks.md)).
 
 ## Tamamlanan son anlamlı aşama
 
@@ -76,11 +71,9 @@ sekmede gösteriliyor. Kullanıcı WAV'ın büyüdüğünü görünce M4A eklend
 
 ## Sonraki somut adım
 
-Kullanıcıdan `npm run dev` penceresinde Dönüştür → MP4 → M4A'yı
-`rock2-manuel-crop.mp4` ile denemesini iste (beklenen ≈333 KB). Onay gelirse TASK-005'i commit et; yeni sürüm
-istenirse `package.json`, `src-tauri/tauri.conf.json` ve
-`src-tauri/Cargo.toml` sürümünü 0.2.0 yapıp `AGENTS.md` → "Release (CI)"
-adımlarını izle.
+`gh release view v0.2.0` ile release'in yayında ve iki yükleyicinin
+(`.exe`, `.dmg`) ekli olduğunu doğrula; değilse `gh run list --workflow
+release.yml` ile iş akışını incele.
 
 ## Bağlantılar
 
