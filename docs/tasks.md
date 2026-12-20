@@ -204,21 +204,30 @@ Kimlikler sırayla verilir (`TASK-001`, `TASK-002`, …) ve yeniden kullanılmaz
   - **Doğrulanmadı:** M4A'nın kullanıcının videosuyla arayüzden denenmesi;
     24-bit kayıpsız kaynak yalnızca ayrıştırma düzeyinde test edildi;
     çok kanallı (5.1) ses denenmedi.
-- Yayın durumu: Yayınlanmadı
+- Yayın durumu: Yayınlandı (v0.2.0)
 
 ### TASK-006 — v0.2.0 release
 - Öncelik: Yüksek
-- Durum: Devam ediyor
+- Durum: Tamamlandı
 - Amaç ve kapsam: TASK-005 (MP4'ten ses çıkarma) dahil güncel kodu v0.2.0
   olarak yayınlamak; Windows `.exe` ve macOS universal `.dmg`.
 - Kabul kriterleri:
   - [x] Sürüm 0.2.0 (`package.json`, `package-lock.json`,
         `src-tauri/tauri.conf.json`, `src-tauri/Cargo.toml`, `Cargo.lock`)
-  - [ ] CI'da iki platform başarılı, iki yükleyici release'e yüklendi
-  - [ ] Release yayınlandı
+  - [x] CI'da iki platform başarılı, iki yükleyici release'e yüklendi
+  - [x] Release yayınlandı
 - İlgili dosyalar: `.github/workflows/release.yml`
-- Doğrulama sonucu: Henüz yok.
-- Yayın durumu: Yayınlanmadı
+- Doğrulama sonucu (2026-12-20):
+  - `cargo test` 21 test geçti (sürüm artışından sonra).
+  - CI çalıştırması 50675034519 (`v0.2.0`, commit `0a1b5bc`): windows-latest
+    ve macos-latest (universal) başarılı. Yüklenenler:
+    `Compression_0.2.0_x64-setup.exe` (2,75 MB),
+    `Compression_0.2.0_universal.dmg` (6,64 MB).
+  - Release 2026-12-20 20:31 UTC'de yayınlandı ("Latest"):
+    <https://github.com/mehmetakarim/compression/releases/tag/v0.2.0>
+  - **Doğrulanmadı:** CI yükleyicileri indirilip kurulmadı; `.dmg` gerçek
+    bir Mac'te açılmadı. Yükleyiciler imzasız.
+- Yayın durumu: Yayınlandı (v0.2.0)
 
 ## Tamamlanan görevler
 

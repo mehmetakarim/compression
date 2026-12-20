@@ -5,18 +5,17 @@
 
 ## Son güncelleme
 
-2026-12-20 23:55 (UTC+03:00)
+2026-12-20 23:35 (UTC+03:00)
 
 ## Git
 
 - Aktif branch: `main` → `origin/main` (<https://github.com/mehmetakarim/compression>)
-- Son özellik commit'i: `e87d554` (MP4'ten ses çıkarma); sürüm 0.2.0'a
-  çıkarıldı ve `v0.2.0` etiketi release iş akışını tetikler.
-- Önceki yayın: <https://github.com/mehmetakarim/compression/releases/tag/v0.1.0>
+- Referans commit: `0a1b5bc` (Sürüm 0.2.0), etiket `v0.2.0`
+- Yayınlanan sürüm: <https://github.com/mehmetakarim/compression/releases/tag/v0.2.0>
 
 ## Çalışma ağacı (son kontrol)
 
-v0.2.0 sürüm commit'i sonrası temiz olmalı; `git status` ile doğrula.
+Temiz; v0.2.0 release sonuçları commit edilip push edildi. `.claude/` Git dışı.
 
 ## Proje durumu
 
@@ -25,7 +24,8 @@ ve "Dönüştür" (PNG ↔ WebP, MP4 → M4A/MP3/WAV/FLAC) sekmeleri. Ayrıntı:
 
 ## Aktif hedef
 
-v0.2.0 release (TASK-006, [docs/tasks.md](docs/tasks.md)).
+Henüz yeni aktif görev seçilmedi. v0.2.0 yayınlandı
+([TASK-006](docs/tasks.md)).
 
 ## Tamamlanan son anlamlı aşama
 
@@ -71,9 +71,8 @@ sekmede gösteriliyor. Kullanıcı WAV'ın büyüdüğünü görünce M4A eklend
 
 ## Sonraki somut adım
 
-`gh release view v0.2.0` ile release'in yayında ve iki yükleyicinin
-(`.exe`, `.dmg`) ekli olduğunu doğrula; değilse `gh run list --workflow
-release.yml` ile iş akışını incele.
+Kullanıcıdan v0.2.0 yükleyicisini kurup Dönüştür → MP4 → M4A'yı gerçek bir
+videoyla denemesini iste; geri bildirime göre yeni görev aç.
 
 ## Bağlantılar
 
