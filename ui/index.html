@@ -72,7 +72,7 @@
         </div>
         <div>
           <h1>Biçim dönüştür</h1>
-          <p class="muted">Görsellerinizi başka bir biçime çevirin</p>
+          <p class="muted">Dosyalarınızı başka bir biçime çevirin</p>
         </div>
       </header>
 
@@ -85,13 +85,30 @@
         <button class="button browse" type="button">Dosya Seç</button>
       </section>
 
-      <div class="options" role="radiogroup" aria-label="Dönüştürme türü">
-        <span class="options-label">Dönüşüm</span>
-        <label class="pill"><input type="radio" name="conversion" value="webp" checked><span>PNG → WebP</span></label>
-        <label class="pill"><input type="radio" name="conversion" value="png"><span>WebP → PNG</span></label>
-        <label class="check" id="lossless-option" title="Kapalıyken yüksek kaliteli (90) kayıplı WebP üretilir; dosya daha küçük olur.">
-          <input type="checkbox" id="lossless" checked><span>Kayıpsız</span>
-        </label>
+      <div class="option-rows" role="radiogroup" aria-label="Dönüştürme türü">
+        <div class="options">
+          <span class="options-label">Görsel</span>
+          <label class="pill"><input type="radio" name="conversion" value="webp" checked><span>PNG → WebP</span></label>
+          <label class="pill"><input type="radio" name="conversion" value="png"><span>WebP → PNG</span></label>
+          <label class="check" id="lossless-option" title="Kapalıyken yüksek kaliteli (90) kayıplı WebP üretilir; dosya daha küçük olur.">
+            <input type="checkbox" id="lossless" checked><span>Kayıpsız</span>
+          </label>
+        </div>
+        <div class="options">
+          <span class="options-label">Ses</span>
+          <label class="pill" title="Videodaki ses yeniden kodlanmadan kopyalanır: kayıp yok, dosya her zaman videodan küçük.">
+            <input type="radio" name="conversion" value="m4a"><span>MP4 → M4A</span>
+          </label>
+          <label class="pill" title="En yüksek VBR kalitesi (V0). Videodaki ses zaten MP3 ise kayıpsız kopyalanır.">
+            <input type="radio" name="conversion" value="mp3"><span>MP4 → MP3</span>
+          </label>
+          <label class="pill" title="Kayıpsız, sıkıştırılmamış. Kısa veya düşük bit hızlı videolarda MP4'ten büyük olabilir.">
+            <input type="radio" name="conversion" value="wav"><span>MP4 → WAV</span>
+          </label>
+          <label class="pill" title="Kayıpsız ve sıkıştırılmış: WAV ile aynı ses, daha küçük dosya.">
+            <input type="radio" name="conversion" value="flac"><span>MP4 → FLAC</span>
+          </label>
+        </div>
       </div>
 
       <ul class="files" aria-live="polite"></ul>
@@ -111,6 +128,7 @@
       <div class="file-info">
         <div class="file-name"></div>
         <div class="file-meta"><span class="size"></span> <span class="dot">•</span> <span class="status"></span></div>
+        <div class="file-note" hidden></div>
         <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" hidden>
           <div class="progress-fill"></div>
         </div>

@@ -1,3 +1,4 @@
+mod audio;
 mod common;
 mod convert;
 mod pdf;
@@ -36,7 +37,8 @@ async fn compress_file(path: String, level: Level, on_progress: Channel<Progress
     .map_err(|e| format!("İşlem yarıda kaldı: {e}"))?
 }
 
-/// PNG ↔ WebP dönüştürme. `lossless` yalnızca WebP hedefinde anlamlıdır.
+/// PNG ↔ WebP ve MP4 → MP3 / WAV / FLAC dönüştürme. `lossless` yalnızca
+/// WebP hedefinde anlamlıdır.
 #[tauri::command]
 async fn convert_file(
     path: String,

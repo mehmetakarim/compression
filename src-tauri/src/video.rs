@@ -134,7 +134,7 @@ fn which_in_path(exe: &str) -> Option<PathBuf> {
 /// FFmpeg'i önce PATH'te, sonra yaygın kurulum yerlerinde arar. Uygulama
 /// açıkken yapılan kurulumlar PATH'e yansımadığı ve macOS'ta GUI uygulamaları
 /// kabuk PATH'ini görmediği için bilinen klasörlere de bakılır.
-fn find_ffmpeg() -> Option<(PathBuf, String)> {
+pub(crate) fn find_ffmpeg() -> Option<(PathBuf, String)> {
     let mut candidates: Vec<PathBuf> = which_in_path(EXE).into_iter().collect();
     if cfg!(windows) {
         if let Some(local) = env::var_os("LOCALAPPDATA").map(PathBuf::from) {
@@ -170,7 +170,7 @@ fn glob_ffmpeg_in(packages: &Path, prefix: &str) -> Vec<PathBuf> {
         .collect()
 }
 
-fn quiet(command: &mut Command) -> &mut Command {
+pub(crate) fn quiet(command: &mut Command) -> &mut Command {
     #[cfg(windows)]
     command.creation_flags(CREATE_NO_WINDOW);
     command
@@ -258,50 +258,9 @@ pub fn compress_file(input: &Path, level: Level, report: &mut dyn FnMut(Progress
     );
     args.push(partial.to_string_lossy().into_owned());
 
-    let mut child = quiet(Command::new(&ffmpeg).args(&args))
-        .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn()
-        .map_err(|e| format!("FFmpeg başlatılamadı: {e}"))?;
-
-    // stderr ayrı iş parçacığında okunur; aksi hâlde tampon dolup FFmpeg bekler.
-    let stderr_text = Arc::new(Mutex::new(String::new()));
-    let stderr_thread = {
-        let mut stderr = child.stderr.take().unwrap();
-        let sink = Arc::clone(&stderr_text);
-        std::thread::spawn(move || {
-            let mut text = String::new();
-            let _ = stderr.read_to_string(&mut text);
-            *sink.lock().unwrap() = text;
-        })
-    };
-
-    report(Progress::new(2, Stage::Video));
-    let mut last = 2u8;
-    for line in BufReader::new(child.stdout.take().unwrap()).lines().map_while(Result::ok) {
-        // `out_time_us` mikro saniyedir (eski sürümlerde `out_time_ms` adıyla da aynı birim).
-        let Some(value) = line.strip_prefix("out_time_us=").or_else(|| line.strip_prefix("out_time_ms=")) else {
-            continue;
-        };
-        if let (Ok(us), Some(duration)) = (value.trim().parse::<f64>(), probe.duration_secs) {
-            let percent = (2.0 + 96.0 * (us / 1e6 / duration).clamp(0.0, 1.0)) as u8;
-            if percent > last {
-                last = percent;
-                report(Progress::new(percent, Stage::Video));
-            }
-        }
-    }
-
-    let status = child.wait().map_err(|e| format!("FFmpeg beklenemedi: {e}"))?;
-    let _ = stderr_thread.join();
-    if !status.success() {
+    if let Err(e) = run_ffmpeg(&ffmpeg, &args, probe.duration_secs, Stage::Video, report) {
         let _ = fs::remove_file(&partial);
-        let text = stderr_text.lock().unwrap();
-        let tail: Vec<&str> = text.lines().rev().filter(|l| !l.trim().is_empty()).take(2).collect();
-        return Err(format!(
-            "FFmpeg hata verdi: {}",
-            tail.into_iter().rev().collect::<Vec<_>>().join(" ")
-        ));
+        return Err(e);
     }
 
     report(Progress::new(99, Stage::Saving));
@@ -319,18 +278,93 @@ pub fn compress_file(input: &Path, level: Level, report: &mut dyn FnMut(Progress
     })
 }
 
+/// FFmpeg'i `args` ile çalıştırır ve `-progress pipe:1` çıktısındaki
+/// `out_time_us` değerini süreye oranlayarak %2–98 arası ilerleme bildirir.
+/// `args` `-progress pipe:1 -nostats` içermelidir. Hata olursa stderr'in son
+/// satırları mesaja eklenir; yarım çıktıyı silmek çağıranın işidir.
+pub(crate) fn run_ffmpeg(
+    ffmpeg: &Path,
+    args: &[String],
+    duration_secs: Option<f64>,
+    stage: Stage,
+    report: &mut dyn FnMut(Progress),
+) -> Result<(), String> {
+    let mut child = quiet(Command::new(ffmpeg).args(args))
+        .stdout(Stdio::piped())
+        .stderr(Stdio::piped())
+        .spawn()
+        .map_err(|e| format!("FFmpeg başlatılamadı: {e}"))?;
+
+    // stderr ayrı iş parçacığında okunur; aksi hâlde tampon dolup FFmpeg bekler.
+    let stderr_text = Arc::new(Mutex::new(String::new()));
+    let stderr_thread = {
+        let mut stderr = child.stderr.take().unwrap();
+        let sink = Arc::clone(&stderr_text);
+        std::thread::spawn(move || {
+            let mut text = String::new();
+            let _ = stderr.read_to_string(&mut text);
+            *sink.lock().unwrap() = text;
+        })
+    };
+
+    report(Progress::new(2, stage));
+    let mut last = 2u8;
+    for line in BufReader::new(child.stdout.take().unwrap()).lines().map_while(Result::ok) {
+        // `out_time_us` mikro saniyedir (eski sürümlerde `out_time_ms` adıyla da aynı birim).
+        let Some(value) = line.strip_prefix("out_time_us=").or_else(|| line.strip_prefix("out_time_ms=")) else {
+            continue;
+        };
+        if let (Ok(us), Some(duration)) = (value.trim().parse::<f64>(), duration_secs) {
+            let percent = (2.0 + 96.0 * (us / 1e6 / duration).clamp(0.0, 1.0)) as u8;
+            if percent > last {
+                last = percent;
+                report(Progress::new(percent, stage));
+            }
+        }
+    }
+
+    let status = child.wait().map_err(|e| format!("FFmpeg beklenemedi: {e}"))?;
+    let _ = stderr_thread.join();
+    if !status.success() {
+        let text = stderr_text.lock().unwrap();
+        let tail: Vec<&str> = text.lines().rev().filter(|l| !l.trim().is_empty()).take(2).collect();
+        return Err(format!(
+            "FFmpeg hata verdi: {}",
+            tail.into_iter().rev().collect::<Vec<_>>().join(" ")
+        ));
+    }
+    Ok(())
+}
+
+/// `ffmpeg -i` çıktısını (stderr) döndürür; akış bilgileri buradan okunur
+/// (ffprobe her kurulumda bulunmayabilir).
+pub(crate) fn probe_text(ffmpeg: &Path, input: &Path) -> Result<String, String> {
+    let output = quiet(Command::new(ffmpeg).args(["-hide_banner", "-i"]).arg(input))
+        .output()
+        .map_err(|e| format!("FFmpeg çalıştırılamadı: {e}"))?;
+    Ok(String::from_utf8_lossy(&output.stderr).into_owned())
+}
+
+/// `Duration: 00:01:02.50` satırından saniye; bilinmiyorsa `None`.
+pub(crate) fn parse_duration(text: &str) -> Option<f64> {
+    text.split("Duration: ")
+        .nth(1)
+        .and_then(|rest| rest.split(',').next())
+        .and_then(|hms| {
+            let parts: Vec<f64> = hms.trim().split(':').filter_map(|p| p.parse().ok()).collect();
+            (parts.len() == 3).then(|| parts[0] * 3600.0 + parts[1] * 60.0 + parts[2])
+        })
+        .filter(|d| *d > 0.0)
+}
+
 struct Probe {
     duration_secs: Option<f64>,
     video_kbps: Option<u32>,
 }
 
-/// `ffmpeg -i` çıktısından süreyi ve video bit hızını okur (ffprobe her
-/// kurulumda bulunmayabilir).
+/// Videonun süresini ve video bit hızını okur.
 fn probe(ffmpeg: &Path, input: &Path) -> Result<Probe, String> {
-    let output = quiet(Command::new(ffmpeg).args(["-hide_banner", "-i"]).arg(input))
-        .output()
-        .map_err(|e| format!("FFmpeg çalıştırılamadı: {e}"))?;
-    let text = String::from_utf8_lossy(&output.stderr);
+    let text = probe_text(ffmpeg, input)?;
     if !text.contains("Video:") {
         return Err("Dosyada video akışı bulunamadı.".into());
     }
@@ -338,15 +372,7 @@ fn probe(ffmpeg: &Path, input: &Path) -> Result<Probe, String> {
 }
 
 fn parse_probe(text: &str) -> Probe {
-    let duration_secs = text
-        .split("Duration: ")
-        .nth(1)
-        .and_then(|rest| rest.split(',').next())
-        .and_then(|hms| {
-            let parts: Vec<f64> = hms.trim().split(':').filter_map(|p| p.parse().ok()).collect();
-            (parts.len() == 3).then(|| parts[0] * 3600.0 + parts[1] * 60.0 + parts[2])
-        })
-        .filter(|d| *d > 0.0);
+    let duration_secs = parse_duration(text);
     let video_kbps = text
         .lines()
         .find(|l| l.contains("Video:"))

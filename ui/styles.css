@@ -107,6 +107,9 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 
 .options { display: flex; align-items: center; gap: 6px; margin: 16px 24px 0; flex-wrap: wrap; }
 .options-label { color: var(--muted); margin-right: 4px; }
+.option-rows .options { margin-top: 12px; }
+.option-rows .options:first-child { margin-top: 16px; }
+.option-rows .options-label { min-width: 52px; }
 .options input { position: absolute; opacity: 0; pointer-events: none; }
 .pill span {
   display: inline-block; padding: 5px 12px; border-radius: 999px;
@@ -137,6 +140,8 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .file-name { font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .file-meta { font-size: 12px; color: var(--muted); }
 .dot { margin: 0 2px; }
+.file-note { margin-top: 4px; font-size: 12px; line-height: 1.35; color: var(--warn); white-space: normal; }
+.file-note[hidden] { display: none; }
 
 .progress { height: 6px; margin-top: 7px; border-radius: 999px; background: var(--soft); overflow: hidden; }
 .progress[hidden] { display: none; }
@@ -149,6 +154,7 @@ svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width:
 .file[data-state="error"] .status { color: var(--danger); }
 .file[data-state="skipped"] .status { color: var(--warn); }
 .file[data-state="waiting"] .status { color: var(--warn); }
+.file[data-state="done"] .status.grew { color: var(--warn); }
 
 .actions { display: flex; align-items: center; gap: 6px; flex: none; }
 .state { width: 22px; height: 22px; display: grid; place-items: center; }

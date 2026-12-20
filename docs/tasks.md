@@ -129,15 +129,15 @@ Kimlikler sırayla verilir (`TASK-001`, `TASK-002`, …) ve yeniden kullanılmaz
 
 ### TASK-004 — GitHub Release: Windows .exe ve macOS .dmg
 - Öncelik: Yüksek
-- Durum: Devam ediyor
+- Durum: Tamamlandı
 - Amaç ve kapsam: `v*` etiketiyle GitHub Actions üzerinde Windows (NSIS
   `.exe`) ve macOS (universal `.dmg`) yükleyicilerini derleyip GitHub
   Release'e yüklemek. Kod imzalama kapsam dışı.
 - Kabul kriterleri:
   - [x] `.github/workflows/release.yml` (tauri-action v1, taslak release)
   - [x] Yerel Windows release derlemesi ve duman testi
-  - [ ] CI'da iki platform da başarılı, iki yükleyici release'e yüklendi
-  - [ ] Release yayınlandı (taslaktan çıkarıldı)
+  - [x] CI'da iki platform da başarılı, iki yükleyici release'e yüklendi
+  - [x] Release yayınlandı (taslaktan çıkarıldı)
 - İlgili dosyalar: `.github/workflows/release.yml`, `src-tauri/tauri.conf.json`
 - Doğrulama sonucu (2026-10-08):
   - `npx tauri build --bundles nsis` yerelde başarılı:
@@ -146,7 +146,64 @@ Kimlikler sırayla verilir (`TASK-001`, `TASK-002`, …) ve yeniden kullanılmaz
     `http://tauri.localhost/`'tan yüklendi, `ffmpeg_status` ve JPG
     sıkıştırma çalıştı. Geliştirme penceresi açıkken ikinci örnek
     WebView2 `0x8007139F` ile açılmadı ([BUG-005](solutions.md)).
-  - macOS derlemesi yerelde yapılamaz; yalnızca CI'da doğrulanacak.
+  - CI çalıştırması 37763764660 (`v0.1.0` etiketi, commit `dd98502`):
+    windows-latest ve macos-latest (universal) işleri başarılı.
+    Yüklenenler: `Compression_0.1.0_x64-setup.exe` (2,72 MB),
+    `Compression_0.1.0_universal.dmg` (6,6 MB).
+  - Release 2026-10-08 10:42 UTC'de yayınlandı:
+    <https://github.com/mehmetakarim/compression/releases/tag/v0.1.0>
+  - **Doğrulanmadı:** `.dmg` gerçek bir Mac'te açılmadı; CI'dan indirilen
+    `.exe` yükleyici bu makinede kurulmadı (yalnızca yerel derleme test edildi).
+    Yükleyiciler imzasız (SmartScreen / Gatekeeper uyarısı beklenir).
+- Yayın durumu: Yayınlandı (v0.1.0)
+
+### TASK-005 — Dönüştür: MP4 → M4A / MP3 / WAV / FLAC
+- Öncelik: Yüksek
+- Durum: Devam ediyor (kodlandı ve doğrulandı; kullanıcı kabul testi bekleniyor)
+- Amaç ve kapsam: Dönüştür sekmesine MP4'ten ses çıkarma. Kullanıcı isteği:
+  kalite kaybı olmadan, dosya boyutu büyümeden.
+- Netleştirilen çelişki (kullanıcıyla, 2026-12-20): MP3 her zaman kayıplıdır
+  (kaynak AAC ise yeniden kodlama gerekir); WAV sıkıştırılamaz ve kısa/düşük
+  bit hızlı videolarda MP4'ten büyük olabilir. Kullanıcı kararı:
+  - MP3: LAME VBR V0 (en yüksek VBR). Kaynak ses zaten MP3 ise kopyalanır
+    (kayıpsız).
+  - WAV: üretilir; orijinalden büyükse satırda "büyüdü" uyarısı gösterilir.
+  - Ek seçenek: MP4 → FLAC (kayıpsız + sıkıştırılmış).
+- Kabul kriterleri:
+  - [x] Dönüştür sekmesinde MP4 → MP3 / WAV / FLAC seçenekleri
+  - [x] Örnekleme hızı ve kanal sayısı korunur; bit derinliği kaynağa göre
+        (kayıplı kaynakta 16-bit, kayıpsız 24-bit kaynakta 24-bit)
+  - [x] Çıktı orijinalden büyükse açık uyarı; var olan dosyanın üzerine yazılmaz
+  - [x] FFmpeg yoksa Dönüştür sekmesinde de kurulum yardımı
+  - [x] İlerleme çubuğu; sessiz videoda açıklayıcı hata
+  - [x] MP4 → M4A: ses yeniden kodlanmadan kopyalanır (kullanıcı isteği,
+        2026-12-20; "kayıpsız ve büyümeyen" koşulunu sağlayan tek seçenek)
+- İlgili dosyalar: `src-tauri/src/{audio,video,convert,lib,common}.rs`, `ui/`
+- Doğrulama sonucu (2026-12-20, Windows 11, FFmpeg 8.1.1):
+  - `cargo test`: 20 test geçti (audio 4 yeni); `cargo clippy --all-targets`
+    uyarısız. Entegrasyon testleri FFmpeg yoksa kendini atlar.
+  - Kayıpsızlık kanıtı (test): WAV ve FLAC çıktısının 16-bit PCM'e çözülmüş
+    MD5'i kaynak MP4'ün sesiyle birebir aynı; MP3 sesli MP4'te MP3 çıktısı da
+    aynı (akış kopyalandı). 48 kHz / stereo korundu, süre ±0,1 sn.
+  - Uygulamada (CDP): 1080p 12 sn, AAC 256k video 12,7 MB → MP3 115 KB,
+    WAV 2,2 MB, FLAC 165 KB. 60 sn düşük bit hızlı video 1,6 MB → MP3 916 KB,
+    WAV 10 MB (%546 büyüdü, not gösterildi), FLAC 2,8 MB (%76 büyüdü, not
+    gösterildi). MP4 olmayan dosya reddedildi.
+  - FFmpeg yok akışı Dönüştür sekmesinde CDP `Fetch` taklidiyle doğrulandı
+    (uyarı kutusu sekmeye taşındı, satır bekledi, "Tekrar kontrol et" sonrası
+    dönüşüm tamamlandı). Kurulum komutu çağrılmadı.
+  - Kullanıcı gerçek videosunu denedi (`rock2-manuel-crop.mp4`, 10,65 sn,
+    AAC 253k, 365 KB): WAV 1,9 MB oldu. Neden: ses dosyanın ~%90'ı ve WAV
+    sıkıştırmasız (48 kHz × 2 kanal × 16-bit). Aynı dosyada elle ölçüm:
+    MP3 V0 318 KB, M4A kopya 333 KB, FLAC 1,1 MB. Bunun üzerine M4A eklendi.
+  - M4A sonrası: `cargo test` 21 test geçti (yeni: M4A çıktısının çözülmüş
+    MD5'i kaynakla aynı, video akışı yok, boyut videodan küçük); clippy
+    uyarısız. Kullanıcının `npm run dev` penceresi yeni kodla yeniden derlendi
+    (terminal çıktısı). **M4A arayüz üzerinden benim tarafımdan denenmedi**
+    (pencere hata ayıklama portsuz açıktı).
+  - **Doğrulanmadı:** M4A'nın kullanıcının videosuyla arayüzden denenmesi;
+    24-bit kayıpsız kaynak yalnızca ayrıştırma düzeyinde test edildi;
+    çok kanallı (5.1) ses denenmedi.
 - Yayın durumu: Yayınlanmadı
 
 ## Tamamlanan görevler

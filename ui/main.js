@@ -53,6 +53,8 @@ function setRow(row, state, size, status) {
   row.querySelector(".status").textContent = status;
   row.querySelector(".remove").disabled = state === "working";
   row.querySelector(".progress").hidden = state !== "working";
+  row.querySelector(".status").classList.remove("grew");
+  row.querySelector(".file-note").hidden = true;
 }
 
 const STAGE_LABELS = {
@@ -61,6 +63,7 @@ const STAGE_LABELS = {
   encoding: "Kodlanıyor",
   optimizing: "Optimize ediliyor",
   video: "Video sıkıştırılıyor",
+  audio: "Ses çıkarılıyor",
   saving: "Kaydediliyor",
 };
 
@@ -79,13 +82,22 @@ function sizeChange(result) {
   return { sizes, change };
 }
 
-function showResult(row, result, doneLabel) {
+// `grewNote`, çıktı orijinalden büyükse satırın altında açıklama olarak gösterilir.
+function showResult(row, result, doneLabel, grewNote) {
   if (!result.outputPath) {
     setRow(row, "skipped", formatSize(result.originalSize), "Daha fazla küçültülemedi");
     return;
   }
   const { sizes, change } = sizeChange(result);
   setRow(row, "done", sizes, doneLabel ? `${doneLabel} • ${change}` : change);
+  if (result.compressedSize > result.originalSize) {
+    row.querySelector(".status").classList.add("grew");
+    if (grewNote) {
+      const note = row.querySelector(".file-note");
+      note.textContent = grewNote;
+      note.hidden = false;
+    }
+  }
   row.querySelector(".badge").textContent = extensionOf(result.outputPath).slice(0, 4).toUpperCase();
   row.querySelector(".file-name").textContent = fileName(result.outputPath);
   row.querySelector(".file-name").title = result.outputPath;
@@ -95,7 +107,7 @@ function showResult(row, result, doneLabel) {
 }
 
 // `command`'ı sıraya alır; `doneLabel` başarı durumunun önüne eklenir.
-function enqueue(row, command, args, doneLabel) {
+function enqueue(row, command, args, doneLabel, grewNote) {
   setRow(row, "queued", "", "Sırada");
   queue = queue.then(async () => {
     if (!row.isConnected) return;
@@ -103,7 +115,7 @@ function enqueue(row, command, args, doneLabel) {
     const onProgress = new Channel();
     onProgress.onmessage = (progress) => showProgress(row, progress);
     try {
-      showResult(row, await invoke(command, { ...args, onProgress }), doneLabel);
+      showResult(row, await invoke(command, { ...args, onProgress }), doneLabel, grewNote);
     } catch (error) {
       setRow(row, "error", "", String(error));
     }
@@ -122,9 +134,9 @@ async function addCompressions(paths) {
     const row = createRow(list, path);
     if (!COMPRESSIBLE.includes(extension)) {
       setRow(row, "error", "", "Desteklenmeyen dosya türü");
-    } else if (extension === "mp4" && !(await ffmpegReady())) {
+    } else if (extension === "mp4" && !(await ffmpegReady(panels.compress))) {
       setRow(row, "waiting", "", "FFmpeg bekleniyor");
-      waitingVideos.push({ row, path, level });
+      waitingJobs.push({ row, command: "compress_file", args: { path, level } });
     } else {
       enqueue(row, "compress_file", { path, level });
     }
@@ -136,6 +148,32 @@ async function addCompressions(paths) {
 const CONVERSIONS = {
   webp: { from: "png", label: "WebP'ye dönüştürüldü", hint: "PNG dosyaları WebP biçimine dönüştürülür." },
   png: { from: "webp", label: "PNG'ye dönüştürüldü", hint: "WebP dosyaları PNG biçimine dönüştürülür." },
+  m4a: {
+    from: "mp4",
+    ffmpeg: true,
+    label: "M4A'ya dönüştürüldü",
+    hint: "MP4 videolarının sesi yeniden kodlanmadan, kayıpsız olarak M4A'ya kopyalanır.",
+  },
+  mp3: {
+    from: "mp4",
+    ffmpeg: true,
+    label: "MP3'e dönüştürüldü",
+    hint: "MP4 videolarının sesi en yüksek kalitede (VBR V0) MP3 olarak kaydedilir.",
+  },
+  wav: {
+    from: "mp4",
+    ffmpeg: true,
+    label: "WAV'a dönüştürüldü",
+    hint: "MP4 videolarının sesi kayıpsız WAV olarak kaydedilir.",
+    grewNote: "WAV kayıpsız ama sıkıştırılmamış bir biçimdir. Kayıpsız ve videodan küçük dosya için MP4 → M4A'yı deneyin.",
+  },
+  flac: {
+    from: "mp4",
+    ffmpeg: true,
+    label: "FLAC'a dönüştürüldü",
+    hint: "MP4 videolarının sesi kayıpsız ve sıkıştırılmış FLAC olarak kaydedilir.",
+    grewNote: "FLAC, videodaki sıkıştırılmış sesten büyük olabilir. Kayıpsız ve videodan küçük dosya için MP4 → M4A'yı deneyin.",
+  },
 };
 
 const losslessOption = document.getElementById("lossless-option");
@@ -154,17 +192,21 @@ for (const input of document.querySelectorAll('input[name="conversion"]')) {
 }
 updateConvertOptions();
 
-function addConversions(paths) {
+async function addConversions(paths) {
   const list = panels.convert.list;
   const to = checkedValue("conversion");
   const lossless = losslessInput.checked;
-  const { from, label } = CONVERSIONS[to];
+  const { from, label, grewNote, ffmpeg: needsFfmpeg } = CONVERSIONS[to];
   for (const path of paths) {
     const row = createRow(list, path);
+    const args = { path, to, lossless };
     if (extensionOf(path) !== from) {
       setRow(row, "error", "", `Bu seçenek yalnızca ${from.toUpperCase()} dosyalarını dönüştürür`);
+    } else if (needsFfmpeg && !(await ffmpegReady(panels.convert))) {
+      setRow(row, "waiting", "", "FFmpeg bekleniyor");
+      waitingJobs.push({ row, command: "convert_file", args, label, grewNote });
     } else {
-      enqueue(row, "convert_file", { path, to, lossless }, label);
+      enqueue(row, "convert_file", args, label, grewNote);
     }
   }
 }
@@ -241,8 +283,9 @@ getCurrentWebview().onDragDropEvent(({ payload }) => {
 });
 
 // --- FFmpeg (MP4) ---------------------------------------------------------
-// MP4 için sistemdeki FFmpeg kullanılır. Yoksa kullanıcıya kurulum sunulur;
-// FFmpeg hazır olunca bekleyen videolar sıraya alınır.
+// MP4 sıkıştırma ve MP4'ten ses çıkarma sistemdeki FFmpeg'i kullanır. Yoksa
+// kurulum sunulur (uyarı kutusu isteğin geldiği sekmeye taşınır); FFmpeg hazır
+// olunca bekleyen işler sıraya alınır.
 
 const notice = document.getElementById("ffmpeg");
 const noticeTitle = notice.querySelector(".notice-title");
@@ -252,7 +295,7 @@ const installButton = document.getElementById("ffmpeg-install");
 const checkButton = document.getElementById("ffmpeg-check");
 const siteLink = document.getElementById("ffmpeg-site");
 
-const waitingVideos = [];
+const waitingJobs = [];
 let ffmpeg = null;
 let pollTimer = null;
 
@@ -262,10 +305,13 @@ async function refreshFfmpeg() {
   return ffmpeg;
 }
 
-async function ffmpegReady() {
+async function ffmpegReady(panel) {
   if (ffmpeg?.available) return true;
   const status = await refreshFfmpeg();
-  if (!status.available) showMissingNotice(status);
+  if (!status.available) {
+    panel.list.before(notice);
+    showMissingNotice(status);
+  }
   return status.available;
 }
 
@@ -294,14 +340,14 @@ function onFfmpegReady() {
   if (!notice.hidden) {
     notice.classList.add("ready");
     noticeTitle.textContent = "FFmpeg hazır";
-    noticeText.textContent = `Sürüm ${ffmpeg.version}. Bekleyen videolar sıkıştırılıyor.`;
+    noticeText.textContent = `Sürüm ${ffmpeg.version}. Bekleyen dosyalar işleniyor.`;
     installButton.hidden = checkButton.hidden = siteLink.hidden = noticeCommand.hidden = true;
     setTimeout(() => {
       notice.hidden = true;
     }, 6000);
   }
-  for (const { row, path, level } of waitingVideos.splice(0)) {
-    if (row.isConnected) enqueue(row, "compress_file", { path, level });
+  for (const { row, command, args, label, grewNote } of waitingJobs.splice(0)) {
+    if (row.isConnected) enqueue(row, command, args, label, grewNote);
   }
 }
 

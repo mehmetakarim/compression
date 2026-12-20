@@ -21,6 +21,7 @@ pub enum Stage {
     Encoding,
     Optimizing,
     Video,
+    Audio,
     Saving,
 }
 

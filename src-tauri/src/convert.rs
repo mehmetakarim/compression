@@ -1,8 +1,9 @@
-//! Biçim dönüştürme: PNG → WebP ve WebP → PNG.
+//! Biçim dönüştürme: PNG → WebP, WebP → PNG ve MP4 → M4A / MP3 / WAV / FLAC
+//! (ses çıkarma `audio` modülündedir).
 //!
 //! Çıktı orijinalin yanına aynı adla, yeni uzantıyla yazılır (`logo.png` →
 //! `logo.webp`); dosya varsa `logo (2).webp` denenir. Dönüştürmede çıktı
-//! orijinalden büyük olsa da yazılır.
+//! orijinalden büyük olsa da yazılır; arayüz büyümeyi gösterir.
 
 use std::fs;
 use std::path::Path;
@@ -10,13 +11,17 @@ use std::path::Path;
 use serde::Deserialize;
 
 use crate::common::{unique_sibling, Outcome, Progress, Stage};
-use crate::raster;
+use crate::{audio, raster};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Deserialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Target {
     Webp,
     Png,
+    M4a,
+    Mp3,
+    Wav,
+    Flac,
 }
 
 impl Target {
@@ -24,6 +29,7 @@ impl Target {
         match self {
             Target::Webp => "png",
             Target::Png => "webp",
+            Target::M4a | Target::Mp3 | Target::Wav | Target::Flac => "mp4",
         }
     }
 
@@ -31,6 +37,20 @@ impl Target {
         match self {
             Target::Webp => "webp",
             Target::Png => "png",
+            Target::M4a => "m4a",
+            Target::Mp3 => "mp3",
+            Target::Wav => "wav",
+            Target::Flac => "flac",
+        }
+    }
+
+    fn audio_format(self) -> Option<audio::Format> {
+        match self {
+            Target::M4a => Some(audio::Format::M4a),
+            Target::Mp3 => Some(audio::Format::Mp3),
+            Target::Wav => Some(audio::Format::Wav),
+            Target::Flac => Some(audio::Format::Flac),
+            Target::Webp | Target::Png => None,
         }
     }
 }
@@ -53,6 +73,10 @@ pub fn convert_file(
             "Bu seçenek yalnızca {} dosyalarını dönüştürür.",
             target.source_extension().to_uppercase()
         ));
+    }
+
+    if let Some(format) = target.audio_format() {
+        return audio::extract(input, format, report);
     }
 
     report(Progress::new(0, Stage::Reading));
@@ -99,6 +123,7 @@ pub fn convert_bytes(
             };
             Ok(memory.to_vec())
         }
+        Target::M4a | Target::Mp3 | Target::Wav | Target::Flac => Err("Ses dönüştürme bayt düzeyinde yapılmaz.".into()),
         Target::Png => {
             let png = raster::encode_png(&image.to_rgba8(), icc)?;
             report(Progress::new(70, Stage::Optimizing));

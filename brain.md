@@ -5,41 +5,44 @@
 
 ## Son güncelleme
 
-2026-10-08 13:55 (UTC+03:00)
+2026-12-20 23:40 (UTC+03:00)
 
 ## Git
 
 - Aktif branch: `main` → `origin/main` (<https://github.com/mehmetakarim/compression>)
-- Referans: uygulama kodu ve release iş akışı tek commit'te `main`'e push
-  edildi; `v0.1.0` etiketi release iş akışını tetikler (commit kimliği için
-  `git log -1`).
+- Referans commit: `dd98502` (uygulama + release iş akışı), etiket `v0.1.0`
+- Yayınlanan sürüm: <https://github.com/mehmetakarim/compression/releases/tag/v0.1.0>
 
 ## Çalışma ağacı (son kontrol)
 
-Release commit'i sonrası temiz. `.claude/` (yerel önizleme ayarı) Git dışı.
+TASK-005 değişiklikleri commit edilmedi: `src-tauri/src/audio.rs` (yeni),
+`common.rs`, `convert.rs`, `lib.rs`, `video.rs`, `ui/*` ve belgeler
+(`brain.md`, `docs/tasks.md`, `docs/architecture.md`, `AGENTS.md`).
+Commit/push için kullanıcı onayı gerekir.
 
 ## Proje durumu
 
 Tauri 2 + Rust masaüstü uygulaması: "Sıkıştırma" (PDF, JPG, PNG, WebP, MP4)
-ve "Dönüştür" (PNG ↔ WebP) sekmeleri kodlandı.
+ve "Dönüştür" (PNG ↔ WebP, MP4 → M4A/MP3/WAV/FLAC) sekmeleri. Yayındaki sürüm
+v0.1.0 ses dönüştürmeyi içermez.
 Ayrıntı: [docs/architecture.md](docs/architecture.md).
 
 ## Aktif hedef
 
-[TASK-004](docs/tasks.md) — GitHub Release v0.1.0 (Windows .exe + macOS .dmg,
-GitHub Actions). TASK-001…003 kodu bu release ile commit edildi.
+[TASK-005](docs/tasks.md) — MP4 → M4A / MP3 / WAV / FLAC. Kodlandı ve doğrulandı;
+kullanıcı kabul testi ve commit onayı bekleniyor.
 
 ## Tamamlanan son anlamlı aşama
 
-İki sekme eklendi: "Sıkıştırma" (mevcut ekran) ve "Dönüştür" (`convert.rs`;
-PNG → WebP kayıpsız/kayıplı, WebP → PNG). Daha önce: görsel (`raster.rs`)
-ve MP4 desteği (`video.rs`, sistem FFmpeg'i ve kurulum yardımı,
-[ADR 0003](docs/decisions/0003-mp4-icin-sistem-ffmpeg.md)), ilerleme çubuğu,
-dev modda hız düzeltmesi (BUG-003), footer imzası.
+Dönüştür sekmesine MP4'ten ses çıkarma eklendi (`audio.rs`). MP3: VBR V0,
+kaynak MP3 ise kopya; WAV/FLAC kayıpsız (MD5 ile kanıtlandı). Çıktı büyürse
+satırda turuncu uyarı ve not. FFmpeg uyarı kutusu artık isteğin geldiği
+sekmede gösteriliyor. Kullanıcı WAV'ın büyüdüğünü görünce M4A eklendi
+(AAC/ALAC akış kopyası: kayıpsız ve her zaman videodan küçük).
 
 ## Devam eden işler
 
-- v0.1.0 release iş akışı (taslak release → iki yükleyici → yayınlama).
+- Yok.
 
 ## Engeller ve açık sorunlar
 
@@ -48,9 +51,10 @@ dev modda hız düzeltmesi (BUG-003), footer imzası.
 - CMYK/Indexed görseller, JPX/JBIG2 ve şifreli PDF'ler desteklenmiyor.
 - Flate ile saklanan keskin grafikler JPEG'e çevrilince bozulabilir.
 
-## Son doğrulamalar (2026-10-08)
+## Son doğrulamalar
 
-- `cargo test` 16/16 geçti; `cargo clippy --all-targets` uyarısız.
+- `cargo test` 21/21 geçti; `cargo clippy --all-targets` uyarısız (2026-12-20).
+- MP4 → MP3/WAV/FLAC uygulama içinde doğrulandı (sonuçlar TASK-005'te).
 - PNG ↔ WebP dönüştürme uygulama içinde doğrulandı (sonuçlar TASK-003'te).
 - JPG/PNG/WebP/MP4 uygulama içinde sıkıştırıldı (sonuçlar TASK-002'de).
 - Makinede iki FFmpeg var: `C:\Users\Lenovo\.local\bin` (8.1.1, PATH'te
@@ -66,15 +70,17 @@ dev modda hız düzeltmesi (BUG-003), footer imzası.
 
 - "Klasörde göster" düğmesi; sürükle-bırak ve dosya seçicinin ayrı ayrı.
 - Düzeltilmiş `spawn_in_new_console` ile gerçek winget kurulum penceresi.
-- macOS .dmg'nin CI'da derlenmesi ve gerçek bir Mac'te açılması.
-- macOS/Linux derlemesi.
+- v0.1.0 `.dmg`'nin gerçek bir Mac'te açılması; CI `.exe`'sinin kurulumu.
+- Linux derlemesi (iş akışında yok).
 - Kullanıcıların gerçek (taranmış, CMYK, büyük) PDF'leriyle davranış.
 
 ## Sonraki somut adım
 
-`gh run list --workflow release.yml` ile v0.1.0 derlemesini kontrol et;
-iki yükleyici de taslak release'teyse `gh release edit v0.1.0 --draft=false`
-ile yayınla ve TASK-004'ü güncelle. Hata varsa iş akışı günlüğünü incele.
+Kullanıcıdan `npm run dev` penceresinde Dönüştür → MP4 → M4A'yı
+`rock2-manuel-crop.mp4` ile denemesini iste (beklenen ≈333 KB). Onay gelirse TASK-005'i commit et; yeni sürüm
+istenirse `package.json`, `src-tauri/tauri.conf.json` ve
+`src-tauri/Cargo.toml` sürümünü 0.2.0 yapıp `AGENTS.md` → "Release (CI)"
+adımlarını izle.
 
 ## Bağlantılar
 

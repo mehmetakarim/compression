@@ -13,7 +13,7 @@ ekran (sekme) vardır:
 
 - **Sıkıştırma:** PDF, JPG/JPEG, PNG, WebP, MP4.
 - **Dönüştür:** PNG → WebP (kayıpsız varsayılan, isteğe bağlı kayıplı q90),
-  WebP → PNG.
+  WebP → PNG, MP4 → M4A / MP3 / WAV / FLAC (ses çıkarma).
 
 ## Teknoloji yığını
 
@@ -33,11 +33,12 @@ ekran (sekme) vardır:
 |---|---|
 | `ui/` | Arayüz: `index.html` (iki sekme/panel), `styles.css`, `main.js` (Tauri `frontendDist`) |
 | `src-tauri/src/lib.rs` | Tauri uygulaması; `compress_file`, `convert_file`, `ffmpeg_status`, `install_ffmpeg` komutları |
-| `src-tauri/src/convert.rs` | PNG ↔ WebP dönüştürme ve testleri |
+| `src-tauri/src/convert.rs` | Dönüştürme hedefleri (`Target`), PNG ↔ WebP ve testleri |
+| `src-tauri/src/audio.rs` | MP4'ten M4A / MP3 / WAV / FLAC ses çıkarma (FFmpeg) ve testleri |
 | `src-tauri/src/common.rs` | Ortak tipler: `Level`, `Progress`, `Stage`, `Outcome`, çıktı adı |
 | `src-tauri/src/pdf.rs` | PDF sıkıştırma motoru ve testleri |
 | `src-tauri/src/raster.rs` | JPG/PNG/WebP sıkıştırma ve testleri |
-| `src-tauri/src/video.rs` | FFmpeg bulma/kurma, MP4 sıkıştırma |
+| `src-tauri/src/video.rs` | FFmpeg bulma/kurma, ortak `run_ffmpeg` (ilerleme), MP4 sıkıştırma |
 | `src-tauri/tauri.conf.json` | Pencere, CSP, paketleme ayarları |
 | `src-tauri/capabilities/default.json` | Arayüze verilen izinler |
 | `src-tauri/icons/` | `app-icon.svg` kaynağından `tauri icon` ile üretilmiş ikonlar |
@@ -49,7 +50,7 @@ ekran (sekme) vardır:
    Bırakılan dosyalar açık olan sekmeye gider; her sekmenin kendi listesi var.
 2. `ui/main.js` dosyaları iki sekme için ortak tek bir sıraya alır; aynı
    anda tek dosya işlenir. Dönüştür sekmesi `convert_file` komutunu
-   (`{ path, to: "webp" | "png", lossless }`) çağırır; çıktı aynı adla yeni
+   (`{ path, to: "webp" | "png" | "m4a" | "mp3" | "wav" | "flac", lossless }`) çağırır; çıktı aynı adla yeni
    uzantıyla yazılır (`logo.png` → `logo.webp`, varsa `logo (2).webp`) ve
    orijinalden büyük olsa da kaydedilir.
 3. `invoke("compress_file", { path, level, onProgress })` → `lib.rs` işi
@@ -88,6 +89,21 @@ düğmesi yalnızca satırı listeden kaldırır.
 
 Piksel sınırları uzun kenar içindir (MP4'te kısa kenar). PDF'te sınır piksel
 bazlıdır, baskı boyutuna (DPI) göre değil.
+
+## Ses çıkarma kuralları (MP4 → M4A / MP3 / WAV / FLAC)
+
+Kullanıcı kararı (TASK-005). Örnekleme hızı ve kanal sayısı her zaman korunur;
+yalnızca ilk ses akışı alınır.
+
+| Hedef | Kodlama | Kayıp |
+|---|---|---|
+| M4A | Kaynak ses AAC/ALAC ise `-c:a copy` (`-f ipod`); değilse AAC 256k | Kopyada yok; çıktı her zaman videodan küçük |
+| MP3 | Kaynak ses MP3 ise `-c:a copy`; değilse `libmp3lame -q:a 0` (VBR V0) | Kopyada yok; yeniden kodlamada var (MP3 doğası gereği kayıplı) |
+| WAV | `pcm_s16le`; kayıpsız yüksek çözünürlüklü kaynakta `pcm_s24le` | Yok; sıkıştırılmaz, MP4'ten büyük olabilir |
+| FLAC | `flac -compression_level 8`, 16-bit (yüksek çözünürlükte 24-bit) | Yok; sıkıştırılmış |
+
+Çıktı orijinalden büyükse dosya yine yazılır; arayüz durumu turuncu gösterir
+ve satırın altına açıklama notu ekler.
 
 ## Bilinen sınırlamalar
 

@@ -12,7 +12,8 @@ Aşağıdaki okuma ve güncelleme adımları bu yüzden açıkça uygulanmalıd�
 
 - Proje adı: `compression`
 - Uzak repo: <https://github.com/mehmetakarim/compression> (`origin`)
-- Amaç: Dosya (öncelikle PDF) sıkıştıran cross-platform masaüstü mini uygulaması.
+- Amaç: Dosya sıkıştıran (PDF, görsel, MP4) ve dönüştüren (PNG ↔ WebP,
+  MP4 → M4A/MP3/WAV/FLAC) cross-platform masaüstü mini uygulaması.
 - Yığın: Tauri 2 + Rust (`src-tauri/`), paketleyicisiz HTML/CSS/JS arayüz (`ui/`).
 - Güncel durum: [brain.md](brain.md) · Mimari: [docs/architecture.md](docs/architecture.md)
 
@@ -74,7 +75,7 @@ tanımlı** mı yoksa **başarıyla çalıştırıldı** mı olduğu ayrı belir
 |---|---|---|---|
 | Kurulum | `npm install` | kök | Çalıştırıldı, başarılı |
 | Geliştirme | `npm run dev` (`tauri dev`) | kök | Çalıştırıldı; uygulama başladı |
-| Test | `cargo test` | `src-tauri/` | Çalıştırıldı; 16 test geçti (+2 elle çalıştırılan `#[ignore]` test) |
+| Test | `cargo test` | `src-tauri/` | Çalıştırıldı; 21 test geçti (+2 elle çalıştırılan `#[ignore]` test). Ses entegrasyon testleri sistemde FFmpeg ister, yoksa atlanır |
 | Gerçek PDF testi | `COMPRESSION_SAMPLES=<klasör> cargo test --release real_samples -- --ignored --nocapture` | `src-tauri/` | Çalıştırıldı; başarılı. Çıktıları örneklerin yanına yazar |
 | Lint | `cargo clippy --all-targets` | `src-tauri/` | Çalıştırıldı; uyarı yok |
 | Build (yükleyici) | `npm run build` (`tauri build`) | kök | Tanımlı; **çalıştırılmadı** |
